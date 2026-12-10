@@ -4,12 +4,12 @@ Application de gestion décentralisée des locations de véhicules, basée sur *
 
 RentChain enregistre sur un registre partagé les véhicules, les contrats de location, les périodes de location, les restitutions et l'état des véhicules. L'agence et le client disposent ainsi d'un historique commun, infalsifiable et consultable par les deux parties.
 
-## Architecture prévue
+## Architecture
 
 | Élément        | Description                                         |
 |----------------|-----------------------------------------------------|
-| **Org1**       | Agence de location (enregistre véhicules et contrats) |
-| **Org2**       | Client (consulte, valide, restitue)                 |
+| **Org1**       | Agence de location (enregistre véhicules, contrats, départs et retours) |
+| **Org2**       | Client (consulte, annule une réservation, suit l'historique) |
 | **Canal**      | `rentchain`, partagé par Org1 et Org2               |
 | **Chaincode**  | `rentchain`, écrit en Go                            |
 | **API**        | Node.js (Fabric Gateway SDK)                        |
@@ -31,9 +31,36 @@ RentChain/
 ├── chaincode/
 │   └── rentchain/        # Chaincode Go (logique métier)
 ├── application/          # API Node.js et interface web
-├── docs/                 # Documentation
+├── docs/
+│   ├── CHAINCODE.md      # Référence des transactions du chaincode
+│   └── PASSATION.md      # Passation Partie 1 → Partie 2
+├── .gitattributes        # Scripts .sh forcés en fins de ligne LF
 ├── .gitignore
 └── README.md
+```
+
+## État d'avancement
+
+| Partie | État |
+|---|---|
+| Réseau Fabric (`network/`) | ✅ écrit — ⚠️ jamais exécuté |
+| Chaincode : véhicules, contrats de location, historique | ✅ écrit et **testé** : 87 tests réussis, couverture 88 % |
+| API Node.js | ⏳ à faire (Partie 2) |
+| Interface web | ⏳ à faire (Partie 2) |
+| Démo | ⏳ à faire |
+
+Détails : [docs/PASSATION.md](docs/PASSATION.md). Transactions : [docs/CHAINCODE.md](docs/CHAINCODE.md).
+
+## Chaincode en bref
+
+- **Véhicules** : `CreateVehicle`, `UpdateVehicleCondition`, `ReadVehicle`, `VehicleExists`, `GetAllVehicles`
+- **Contrats** : `CreateContract`, `StartRental`, `ReturnVehicle`, `CancelContract`, `ReadContract`, `ContractExists`, `GetAllContracts`, `GetContractsByVehicle`
+- **Historique** : `GetVehicleHistory`, `GetContractHistory`
+
+Les écritures sont réservées à l'Agence, sauf `CancelContract` (Agence ou Client). Toutes les lectures sont ouvertes aux deux organisations.
+
+```bash
+cd chaincode/rentchain && go test ./... -cover   # ok rentchain/contract — coverage: 88.0%
 ```
 
 ## Organisation du travail
@@ -65,8 +92,8 @@ Le réseau repose sur le **test-network officiel** de `fabric-samples` (Fabric 2
 ### Prérequis (dans WSL2 Ubuntu)
 
 - Docker Desktop démarré, intégration WSL2 activée (`docker` et `docker compose` disponibles)
-- `curl`, `git`, `jq` : `sudo apt install -y curl git jq`
-- Go ≥ 1.22 (le script lance `go mod tidy` si `chaincode/rentchain/go.sum` est absent)
+- `curl`, `git`, `jq`, `build-essential` : `sudo apt install -y curl git jq build-essential`
+- Go ≥ 1.22 (le script lance `go mod tidy` sur le chaincode avant chaque déploiement)
 - Accès Internet au premier lancement
 
 `fabric-samples`, les binaires (`peer`, `configtxgen`…) et les images Docker Fabric **2.5.10** / CA **1.5.13** sont téléchargés automatiquement dans `network/fabric-samples/` (ignoré par git) s'ils sont absents. Autres versions : `FABRIC_VERSION=2.5.x CA_VERSION=1.5.x ./network/start.sh`.
