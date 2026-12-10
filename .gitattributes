@@ -1,0 +1,2 @@
+# Scripts shell : toujours en LF (exécutés sous WSL2)
+*.sh text eol=lf
