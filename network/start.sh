@@ -99,10 +99,10 @@ check_fabric_version() {
 
 # ---------- 3. Dépendances Go du chaincode ----------
 prepare_chaincode() {
-  if [ ! -f "${CC_SRC_PATH}/go.sum" ]; then
-    info "go.sum absent : résolution des dépendances du chaincode (go mod tidy)..."
-    (cd "$CC_SRC_PATH" && go mod tidy) || fatal "go mod tidy a échoué dans $CC_SRC_PATH"
-  fi
+  # Toujours exécuté : sans effet si go.mod/go.sum sont à jour, et répare un
+  # go.mod incomplet (ex. téléchargement interrompu) avant le packaging.
+  info "Résolution des dépendances du chaincode (go mod tidy)..."
+  (cd "$CC_SRC_PATH" && go mod tidy) || fatal "go mod tidy a échoué dans $CC_SRC_PATH"
 }
 
 # ---------- 4. Réseau, canal, chaincode ----------
