@@ -94,3 +94,15 @@ $RECYCLE.BIN/
 *.swp
 *.tmp
 .idea/
+
+# ---------- Sécurité (ajouts) ----------
+# Identités Fabric (certificats et clés), où qu'elles se trouvent
+**/keystore/
+**/signcerts/
+**/cacerts/
+**/tlscacerts/
+*.crt
+*.p12
+*.pfx
+# Paramètres locaux personnels
+.claude/settings.local.json
