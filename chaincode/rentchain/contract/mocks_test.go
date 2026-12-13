@@ -65,16 +65,17 @@ func (m *mockStub) PutState(key string, value []byte) error {
 	return nil
 }
 
-// GetHistoryForKey renvoie l'historique de la clé, du plus ancien au plus
-// récent, comme le fait Fabric.
+// GetHistoryForKey renvoie l'historique de la clé du plus récent au plus
+// ancien, comme Fabric 2.x (constaté sur le réseau réel).
 func (m *mockStub) GetHistoryForKey(key string) (shim.HistoryQueryIteratorInterface, error) {
 	if m.getHistoryErr != nil {
 		return nil, m.getHistoryErr
 	}
-	return &mockHistoryIterator{
-		items:   append([]*queryresult.KeyModification(nil), m.history[key]...),
-		nextErr: m.historyNextErr,
-	}, nil
+	items := make([]*queryresult.KeyModification, 0, len(m.history[key]))
+	for i := len(m.history[key]) - 1; i >= 0; i-- {
+		items = append(items, m.history[key][i])
+	}
+	return &mockHistoryIterator{items: items, nextErr: m.historyNextErr}, nil
 }
 
 // CreateCompositeKey reproduit le format de Fabric : \x00 type \x00 attr1 \x00 ...

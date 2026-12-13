@@ -3,6 +3,7 @@ package contract
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
@@ -35,10 +36,20 @@ func historyDate(km *queryresult.KeyModification) string {
 	return km.GetTimestamp().AsTime().UTC().Format(time.RFC3339)
 }
 
+// historyTime renvoie l'horodatage d'une modification (zéro s'il est absent).
+func historyTime(km *queryresult.KeyModification) time.Time {
+	if km.GetTimestamp() == nil {
+		return time.Time{}
+	}
+	return km.GetTimestamp().AsTime()
+}
+
 // forEachHistory parcourt l'historique d'une clé, du plus ancien au plus
-// récent (ordre renvoyé par Fabric), et appelle fn pour chaque modification.
-// label (ex. « du véhicule V1 ») sert aux messages d'erreur. Renvoie une
-// erreur si la clé n'a aucun historique (objet jamais enregistré).
+// récent, et appelle fn pour chaque modification. Fabric 2.x renvoie
+// l'historique du plus récent au plus ancien : les modifications sont donc
+// triées par horodatage de transaction (tri stable, identique sur tous les
+// peers). label (ex. « du véhicule V1 ») sert aux messages d'erreur. Renvoie
+// une erreur si la clé n'a aucun historique (objet jamais enregistré).
 func forEachHistory(ctx contractapi.TransactionContextInterface, key, label string,
 	fn func(km *queryresult.KeyModification) error) error {
 
@@ -48,19 +59,30 @@ func forEachHistory(ctx contractapi.TransactionContextInterface, key, label stri
 	}
 	defer it.Close()
 
-	count := 0
+	var mods []*queryresult.KeyModification
 	for it.HasNext() {
 		km, err := it.Next()
 		if err != nil {
 			return fmt.Errorf("erreur pendant le parcours de l'historique %s : %v", label, err)
 		}
+		mods = append(mods, km)
+	}
+	if len(mods) == 0 {
+		return fmt.Errorf("aucun historique %s : identifiant inconnu", label)
+	}
+
+	// Retour à l'ordre chronologique de Fabric (utile si deux transactions ont
+	// le même horodatage), puis tri par horodatage pour ne pas en dépendre.
+	for i, j := 0, len(mods)-1; i < j; i, j = i+1, j-1 {
+		mods[i], mods[j] = mods[j], mods[i]
+	}
+	sort.SliceStable(mods, func(i, j int) bool {
+		return historyTime(mods[i]).Before(historyTime(mods[j]))
+	})
+	for _, km := range mods {
 		if err := fn(km); err != nil {
 			return err
 		}
-		count++
-	}
-	if count == 0 {
-		return fmt.Errorf("aucun historique %s : identifiant inconnu", label)
 	}
 	return nil
 }

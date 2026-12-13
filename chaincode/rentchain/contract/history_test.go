@@ -201,11 +201,13 @@ func TestGetContractHistory_Inexistant(t *testing.T) {
 func TestGetContractHistory_EntreeDeSuppression(t *testing.T) {
 	ctx, _ := setupContracts(t)
 	reserve(t, ctx, "C1", "2026-12-10", "2026-12-15")
-	ctx.stub.history[c1Key] = append(ctx.stub.history[c1Key], &queryresult.KeyModification{TxId: "tx-del", IsDelete: true})
+	ctx.stub.history[c1Key] = append(ctx.stub.history[c1Key], &queryresult.KeyModification{
+		TxId: "tx-del", IsDelete: true, Timestamp: timestamppb.New(time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC)),
+	})
 
 	h, err := (&SmartContract{}).GetContractHistory(ctx, "C1")
 	assertNoError(t, err)
-	if len(h) != 2 || !h[1].IsDelete || h[1].Value != nil || h[1].Date != "" {
+	if len(h) != 2 || !h[1].IsDelete || h[1].Value != nil || h[1].Date != "2026-12-11T08:00:00Z" {
 		t.Fatalf("entrée de suppression incorrecte : %+v", h)
 	}
 }
