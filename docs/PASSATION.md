@@ -42,7 +42,9 @@ Si les scripts ne sont pas exécutables : `chmod +x network/*.sh`, ou les lancer
 | Contrats | réservation avec contrôle des chevauchements, départ, retour (avec dommages ⇒ maintenance), annulation, lectures |
 | Historique | historique complet d'un véhicule et d'un contrat (`GetHistoryForKey`) |
 | Droits | écritures réservées à l'Agence, sauf `CancelContract` (Agence ou Client) ; toutes les lectures sont ouvertes aux deux |
-| Tests unitaires | ✅ **exécutés et réussis** : 87 tests (123 avec les sous-tests), 0 échec, **couverture 88 %** du package `contract` (mocks faits main, sans réseau) |
+| Avis du client | `ValidateReturn` / `ContestReturn` (Client uniquement, contrat TERMINE, avis définitif), ajoutés sans modifier les transactions existantes |
+| Tests unitaires | ✅ **exécutés et réussis** : 98 tests, 0 échec, **couverture 88,3 %** du package `contract` (mocks faits main, sans réseau) |
+| Application | API Express + Fabric Gateway, interface web, données de démo et `start-demo.sh` écrits dans `application/` (voir README) |
 | Dépendances | `go.mod` en **`go 1.23`** (sans ligne `toolchain`), versions épinglées pour rester compatibles avec le Go de Fabric 2.5 : `fabric-contract-api-go/v2 v2.2.0`, `fabric-chaincode-go/v2 v2.3.0`, `fabric-protos-go-apiv2 v0.3.7`, `grpc v1.70.0`, `protobuf v1.36.12` ; aucune dépendance n'exige plus que Go 1.23 ; `go mod verify` OK |
 
 Référence complète des transactions (paramètres, droits, exemples) : **[CHAINCODE.md](CHAINCODE.md)**.
@@ -62,7 +64,17 @@ go test ./... -cover    # ok rentchain/contract — coverage: 88.0% of statement
 
 Les 12 % non couverts sont des branches d'erreurs d'infrastructure difficiles à provoquer avec les mocks : échec de construction d'une clé composite, horodatage illisible, échec d'encodage JSON.
 
-### Réseau : PAS encore testé
+### Réseau : testé le 12/12/2026 ✅
+
+- `start-demo.sh --reset` démarre le réseau, déploie le chaincode, pré-remplit les données (29 transactions) et lance l'application sur http://localhost:3000.
+- `npm run smoke` : véhicule, contrat, chevauchement refusé, départ, restitution avec dommages, contestation par le Client et historique. Tout est validé sur le réseau réel.
+- L'image `fabric-ccenv:2.5.10` embarque **Go 1.23.1** : épingler `go 1.23` était indispensable.
+- Corrections apportées pendant ces essais :
+  - Fabric renvoie l'historique **du plus récent au plus ancien**. Le chaincode le trie maintenant par horodatage, et le mock reproduit cet ordre ;
+  - le contrôle de version de `start.sh` refusait `v2.5.10` à cause du « v » ;
+  - `stop.sh` continue maintenant même si le conteneur `busybox` de nettoyage ne peut pas être téléchargé. Sous WSL, l'assistant d'identifiants de Docker Desktop échoue par intermittence.
+
+### Anciennes réserves (à titre d'historique)
 
 - [ ] **`start.sh` et `stop.sh`** n'ont jamais été exécutés. Points sensibles :
   - le téléchargement initial ;
@@ -70,42 +82,33 @@ Les 12 % non couverts sont des branches d'erreurs d'infrastructure difficiles à
 - [ ] **Compilation dans `fabric-ccenv`.** Les dépendances ont été épinglées pour Go 1.23 (voir section 2). Il reste à confirmer, au premier déploiement, que l'image `fabric-ccenv` de Fabric 2.5 compile bien le chaincode.
   - ⚠️ Ne pas lancer `go get -u` : la commande remonterait les dépendances et la ligne `go`.
   - `go mod tidy` (lancé par `start.sh`) conserve les versions épinglées.
-- [ ] **Scénario de bout en bout via la CLI** : voir la section « Scénario complet » de CHAINCODE.md.
+- [ ] **Scénario de bout en bout** : `cd application && npm run smoke`, ou la CLI (section « Scénario complet » de CHAINCODE.md).
+- [ ] **Application** : `./start-demo.sh`, puis parcours complet dans le navigateur (Agence et Client).
 
-## 4. Ce qui reste à faire (Partie 2)
+## 4. Application et démo
 
-### API Node.js (`application/`)
+### Ce qui est écrit
 
-- Utiliser **Fabric Gateway** (`@hyperledger/fabric-gateway` + `@grpc/grpc-js`), pas l'ancien `fabric-network`.
-- Identités : certificats et clés générés par le test-network, par exemple pour l'Agence :
-  - `network/fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/` ;
-  - Org2 de la même façon pour le Client.
+- **API** (`application/src`) : Express et Fabric Gateway, une route par transaction (liste dans le README).
+  - Identités : `User1` d'Org1 pour l'Agence et `User1` d'Org2 pour le Client, lues dans les certificats du test-network. Ils sont régénérés à chaque `start.sh`.
+  - Peers : `localhost:7051` (Org1) et `localhost:9051` (Org2). L'endossement par Org1 **et** Org2 est géré par le peer Gateway.
+  - Le rôle est choisi par l'en-tête `X-Role`. C'est une démo sans authentification : en production, ce rôle viendrait d'une session authentifiée.
+- **Interface** (`application/web`) : HTML, CSS et modules JS natifs, sans compilation. La police Inter et les icônes Lucide sont servies en local, donc la démo fonctionne hors ligne.
+- **Données de démo** (`npm run seed`) :
+  - 8 véhicules et 9 contrats, dans tous les statuts ;
+  - une restitution en attente d'avis (CT-2026-0002, client Karim Benali) ;
+  - une restitution contestée et une restitution validée ;
+  - un véhicule en maintenance.
 
-  Ces fichiers sont régénérés à chaque `start.sh` et ignorés par git.
-- Peers :
-  - Org1 : `localhost:7051`, nom d'hôte TLS `peer0.org1.example.com` ;
-  - Org2 : `localhost:9051`, nom d'hôte TLS `peer0.org2.example.com`.
-- Écritures avec `submitTransaction`, lectures avec `evaluateTransaction`. Les arguments sont passés en chaînes, et les résultats sont du JSON (UTF-8) à parser.
-- Endpoints REST, en reprenant les transactions de CHAINCODE.md :
-  - véhicules ;
-  - contrats (création, départ, retour, annulation) ;
-  - historique.
-- Remonter les messages d'erreur du chaincode, en français, au front.
+### Scénario de démo conseillé
 
-### Interface web
+1. **Agence**, tableau de bord : état du parc et actions requises.
+2. **Contrats**, Nouveau contrat : réserver V-005 sur une période qui chevauche CT-2026-0005. Le refus du chaincode s'affiche.
+3. **Restitutions** : clôturer CT-2026-0001 avec des dommages. Le véhicule passe En maintenance.
+4. Changer de profil, **Client Karim Benali** : valider ou contester la restitution de CT-2026-0002.
+5. **Historique du véhicule** : chaque version, avec son identifiant de transaction.
 
-- Espace **Agence** :
-  - parc de véhicules ;
-  - création de contrats ;
-  - départ et retour ;
-  - historique.
-- Espace **Client** :
-  - consultation des contrats ;
-  - annulation d'une réservation ;
-  - historique.
+### Ce qui reste à faire
 
-### Démo
-
-- Préparer un jeu de données : quelques véhicules et contrats à différents statuts.
-- Dérouler le scénario : réservation → refus d'un chevauchement → départ → retour avec dommages → véhicule en maintenance → historique consulté par le Client.
-- Montrer qu'une écriture du Client autre que l'annulation est refusée (`accès refusé`).
+- Exécuter `./start-demo.sh` sur le réseau réel et corriger ce qui doit l'être (voir section 3).
+- Hors démo : authentification réelle, une identité Fabric par client, et traitement des contestations par l'Agence.

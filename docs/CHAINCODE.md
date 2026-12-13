@@ -3,7 +3,7 @@
 Chaincode Go `rentchain`, déployé sur le canal `rentchain`.
 Code source : [`chaincode/rentchain/contract/`](../chaincode/rentchain/contract/).
 
-> ✅ Tests unitaires réussis (couverture 88 %). ⚠️ Le déploiement sur le réseau **n'a pas encore été testé**. Voir [PASSATION.md](PASSATION.md).
+> ✅ Tests unitaires réussis (98 tests, couverture 88,3 %). ⚠️ Le déploiement sur le réseau **n'a pas encore été testé**. Voir [PASSATION.md](PASSATION.md).
 
 ## Règles générales
 
@@ -32,6 +32,7 @@ Code source : [`chaincode/rentchain/contract/`](../chaincode/rentchain/contract/
 | `StartRental` | écriture | ✅ | ❌ |
 | `ReturnVehicle` | écriture | ✅ | ❌ |
 | `CancelContract` | écriture | ✅ | ✅ |
+| `ValidateReturn`, `ContestReturn` | écriture | ❌ | ✅ |
 | `ReadContract`, `ContractExists`, `GetAllContracts`, `GetContractsByVehicle` | lecture | ✅ | ✅ |
 | `GetVehicleHistory`, `GetContractHistory` | lecture | ✅ | ✅ |
 
@@ -42,8 +43,8 @@ Véhicule :  DISPONIBLE ──StartRental──► LOUE ──ReturnVehicle─�
                  ▲                                  └─(dommages)─► EN_MAINTENANCE
                  └──────── UpdateVehicleCondition ◄─────────────────────┘
 
-Contrat :   RESERVE ──StartRental──► EN_COURS ──ReturnVehicle──► TERMINE
-               └──CancelContract──► ANNULE
+Contrat :   RESERVE ──StartRental──► EN_COURS ──ReturnVehicle──► TERMINE ──ValidateReturn──► avis VALIDE
+               └──CancelContract──► ANNULE                              └──ContestReturn───► avis CONTESTE
 ```
 
 ## Modèles de données
@@ -82,6 +83,9 @@ Contrat :   RESERVE ──StartRental──► EN_COURS ──ReturnVehicle─�
   "kilometrageRetour": 0,
   "etatRetour": "",
   "dommages": "",
+  "validationClient": "",
+  "motifContestation": "",
+  "dateValidationClient": "",
   "dateCreation": "2026-12-09T10:00:00Z",
   "dateDepart": "",
   "dateRetour": "",
@@ -93,6 +97,7 @@ Contrat :   RESERVE ──StartRental──► EN_COURS ──ReturnVehicle─�
 - `statut` vaut `RESERVE`, `EN_COURS`, `TERMINE` ou `ANNULE`.
 - Les champs de départ, de retour et d'annulation restent vides ou à 0 tant que l'étape n'a pas eu lieu.
 - `clientId` est un simple identifiant métier : il n'est pas lié à un certificat.
+- `validationClient` vaut `""` tant que le Client ne s'est pas prononcé sur la restitution, puis `VALIDE` ou `CONTESTE`.
 
 ### Entrée d'historique
 
@@ -259,6 +264,37 @@ Annule un contrat. Possible **uniquement** si son statut est `RESERVE`. Le contr
 client
 invoke '{"function":"CancelContract","Args":["C1"]}'
 agence
+```
+
+### ValidateReturn — Client
+
+Le Client valide l'état du véhicule constaté par l'Agence à la restitution.
+
+| Paramètre | Type | Règle |
+|---|---|---|
+| `contractId` | string | contrat `TERMINE`, avis du Client pas encore donné |
+
+L'avis est **définitif** : une fois donné, ni `ValidateReturn` ni `ContestReturn` ne sont plus acceptés. Le véhicule n'est pas modifié.
+
+```bash
+client
+invoke '{"function":"ValidateReturn","Args":["C1"]}'
+```
+
+### ContestReturn — Client
+
+Le Client conteste l'état constaté à la restitution.
+
+| Paramètre | Type | Règle |
+|---|---|---|
+| `contractId` | string | contrat `TERMINE`, avis du Client pas encore donné |
+| `motif` | string | obligatoire |
+
+L'avis est définitif. Le véhicule n'est pas modifié : la contestation est tracée dans le contrat et dans son historique, pour que l'Agence la traite.
+
+```bash
+client
+invoke '{"function":"ContestReturn","Args":["C2","La rayure était présente au départ"]}'
 ```
 
 ### ReadContract / ContractExists — Agence, Client
