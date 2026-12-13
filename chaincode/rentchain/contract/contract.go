@@ -18,6 +18,13 @@ const (
 	ContractCancelled = "ANNULE"
 )
 
+// Avis du Client sur l'état constaté à la restitution (champ ValidationClient).
+// Vide tant que le Client ne s'est pas prononcé.
+const (
+	ReturnValidated = "VALIDE"
+	ReturnContested = "CONTESTE"
+)
+
 const (
 	// contractObjectType préfixe les clés des contrats dans le world state.
 	contractObjectType = "contract"
@@ -46,6 +53,11 @@ type RentalContract struct {
 	KilometrageRetour int    `json:"kilometrageRetour"`
 	EtatRetour        string `json:"etatRetour"`
 	Dommages          string `json:"dommages"`
+
+	// Avis du Client sur la restitution : "" (pas encore donné), VALIDE ou CONTESTE.
+	ValidationClient     string `json:"validationClient"`
+	MotifContestation    string `json:"motifContestation"`
+	DateValidationClient string `json:"dateValidationClient"`
 
 	// Horodatages de transaction (RFC 3339, UTC) ; vides tant que l'étape n'a pas eu lieu.
 	DateCreation   string `json:"dateCreation"`
@@ -409,6 +421,59 @@ func (s *SmartContract) CancelContract(ctx contractapi.TransactionContextInterfa
 	c.DateAnnulation = now
 	c.DateMiseAJour = now
 	return putContract(ctx, c)
+}
+
+// reviewReturn enregistre l'avis du Client sur une restitution. Le contrat doit
+// être TERMINE et le Client ne doit pas s'être déjà prononcé : l'avis est définitif.
+func (s *SmartContract) reviewReturn(ctx contractapi.TransactionContextInterface,
+	contractID, avis, motif string) error {
+
+	if err := requireClient(ctx); err != nil {
+		return err
+	}
+
+	c, err := s.ReadContract(ctx, contractID)
+	if err != nil {
+		return err
+	}
+	if c.Statut != ContractFinished {
+		return fmt.Errorf("la restitution du contrat %s ne peut pas être évaluée : statut %s (attendu %s)",
+			c.ID, c.Statut, ContractFinished)
+	}
+	if c.ValidationClient != "" {
+		return fmt.Errorf("le Client s'est déjà prononcé sur la restitution du contrat %s (%s)", c.ID, c.ValidationClient)
+	}
+
+	now, err := txTimestamp(ctx)
+	if err != nil {
+		return err
+	}
+	c.ValidationClient = avis
+	c.MotifContestation = motif
+	c.DateValidationClient = now
+	c.DateMiseAJour = now
+	return putContract(ctx, c)
+}
+
+// ValidateReturn permet au Client de valider l'état du véhicule constaté à la
+// restitution. Réservé au Client ; contrat TERMINE, avis encore non donné.
+func (s *SmartContract) ValidateReturn(ctx contractapi.TransactionContextInterface, contractID string) error {
+	return s.reviewReturn(ctx, contractID, ReturnValidated, "")
+}
+
+// ContestReturn permet au Client de contester l'état du véhicule constaté à la
+// restitution, en indiquant un motif. Réservé au Client ; contrat TERMINE, avis
+// encore non donné. L'état du véhicule n'est pas modifié : la contestation est
+// tracée dans le contrat pour être traitée par l'Agence.
+func (s *SmartContract) ContestReturn(ctx contractapi.TransactionContextInterface, contractID, motif string) error {
+	if err := requireClient(ctx); err != nil {
+		return err
+	}
+	motif, err := requireNonEmpty("motif", motif)
+	if err != nil {
+		return err
+	}
+	return s.reviewReturn(ctx, contractID, ReturnContested, motif)
 }
 
 // ReadContract renvoie le contrat correspondant à l'identifiant donné.

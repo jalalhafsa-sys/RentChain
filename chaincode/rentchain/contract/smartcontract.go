@@ -32,6 +32,18 @@ func requireAgency(ctx contractapi.TransactionContextInterface) error {
 	return nil
 }
 
+// requireClient vérifie que l'appelant appartient au Client (Org2MSP).
+func requireClient(ctx contractapi.TransactionContextInterface) error {
+	mspID, err := ctx.GetClientIdentity().GetMSPID()
+	if err != nil {
+		return fmt.Errorf("impossible d'identifier l'organisation de l'appelant : %v", err)
+	}
+	if mspID != ClientMSP {
+		return fmt.Errorf("accès refusé : seul le Client (%s) peut effectuer cette opération (appelant : %s)", ClientMSP, mspID)
+	}
+	return nil
+}
+
 // requireMember vérifie que l'appelant appartient à l'Agence ou au Client.
 func requireMember(ctx contractapi.TransactionContextInterface) error {
 	mspID, err := ctx.GetClientIdentity().GetMSPID()
