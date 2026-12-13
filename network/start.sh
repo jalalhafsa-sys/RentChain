@@ -91,6 +91,7 @@ install_fabric() {
 check_fabric_version() {
   local v
   v="$("${FABRIC_SAMPLES_DIR}/bin/peer" version 2>/dev/null | awk '/^ Version:/ {print $2; exit}')"
+  v="${v#v}"   # « peer version » affiche v2.5.10
   case "$v" in
     2.5.*) info "Binaires Fabric : v${v}" ;;
     *) fatal "les binaires présents sont en version « ${v:-inconnue} », Fabric 2.5 attendu. Lancez ./network/stop.sh --purge puis relancez." ;;

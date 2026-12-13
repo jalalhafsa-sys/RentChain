@@ -34,7 +34,19 @@ command -v docker >/dev/null 2>&1 || fatal "docker est introuvable."
 # ---------- 1. Arrêt du réseau via le test-network ----------
 if [ -x "${TEST_NETWORK_DIR}/network.sh" ]; then
   info "Arrêt du réseau et suppression des conteneurs, volumes et artefacts..."
-  (cd "$TEST_NETWORK_DIR" && ./network.sh down)
+  # network.sh down nettoie les fichiers via un conteneur busybox : on le
+  # télécharge d'abord (le téléchargement peut échouer par intermittence sous WSL).
+  if ! docker image inspect busybox:latest >/dev/null 2>&1; then
+    for n in 1 2 3; do docker pull -q busybox:latest >/dev/null 2>&1 && break; sleep 3; done
+  fi
+  if ! (cd "$TEST_NETWORK_DIR" && ./network.sh down); then
+    info "network.sh down a échoué : nettoyage direct des fichiers générés."
+    (cd "$TEST_NETWORK_DIR" && rm -rf organizations/peerOrganizations organizations/ordererOrganizations \
+      channel-artifacts system-genesis-block/*.block log.txt ./*.tar.gz) || true
+    vols="$(docker volume ls -q 2>/dev/null | grep -E '(^|_)(orderer\.example\.com|peer0\.org[12]\.example\.com)$' || true)"
+    # shellcheck disable=SC2086
+    [ -n "$vols" ] && docker volume rm -f $vols >/dev/null 2>&1 || true
+  fi
 else
   info "test-network absent : arrêt direct des conteneurs Fabric éventuels."
 fi
