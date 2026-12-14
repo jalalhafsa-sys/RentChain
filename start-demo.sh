@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =========================================================
-# RentChain Auto - lancement complet de la démo
+# RentChain (agence Rent Agency) - lancement complet de la démo
 # ---------------------------------------------------------
 #   1. réseau Fabric + chaincode (network/start.sh) si besoin
 #   2. dépendances Node.js de l'application
@@ -20,9 +20,9 @@ APP_DIR="${ROOT_DIR}/application"
 NETWORK_DIR="${ROOT_DIR}/network"
 export PORT="${PORT:-3000}"
 
-info()  { printf '\033[1;34m[RentChain Auto]\033[0m %s\n' "$*"; }
-ok()    { printf '\033[1;32m[RentChain Auto]\033[0m %s\n' "$*"; }
-fatal() { printf '\033[1;31m[RentChain Auto] ERREUR :\033[0m %s\n' "$*" >&2; exit 1; }
+info()  { printf '\033[1;34m[RentChain]\033[0m %s\n' "$*"; }
+ok()    { printf '\033[1;32m[RentChain]\033[0m %s\n' "$*"; }
+fatal() { printf '\033[1;31m[RentChain] ERREUR :\033[0m %s\n' "$*" >&2; exit 1; }
 
 RESET=false
 case "${1:-}" in
@@ -89,5 +89,5 @@ info "Vérification des données de démo..."
 node scripts/seed.js || fatal "pré-remplissage impossible. Si le chaincode n'est pas déployé : ./start-demo.sh --reset"
 
 # ---------- 4. API et interface ----------
-ok "Démo prête : ouvrez http://localhost:${PORT} dans votre navigateur (Ctrl+C pour arrêter l'API)."
+ok "Démo prête : ouvrez http://localhost:${PORT} et connectez-vous (comptes de démo : README). Ctrl+C arrête l'API."
 exec node server.js

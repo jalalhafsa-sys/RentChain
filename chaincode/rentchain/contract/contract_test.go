@@ -217,7 +217,7 @@ func TestCreateContract_ContratTermineNeBloquePas(t *testing.T) {
 
 func TestCreateContract_AutreVehiculeMemePeriode(t *testing.T) {
 	ctx, sc := setupContracts(t)
-	assertNoError(t, sc.CreateVehicle(ctx, "V2", "EF-456-GH", "Peugeot", "208", 5000, ""))
+	assertNoError(t, sc.CreateVehicle(ctx, "V2", "23456-B-1", "Peugeot", "208", 5000, ""))
 	reserve(t, ctx, "C1", "2026-12-10", "2026-12-15")
 
 	assertNoError(t, sc.CreateContract(ctx, "C2", "V2", "CL", "2026-12-10", "2026-12-15", 150, 500))
@@ -614,7 +614,7 @@ func TestGetAllContracts_Vide(t *testing.T) {
 
 func TestGetAllContracts_Plusieurs(t *testing.T) {
 	ctx, sc := setupContracts(t)
-	assertNoError(t, sc.CreateVehicle(ctx, "V2", "EF-456-GH", "Peugeot", "208", 5000, ""))
+	assertNoError(t, sc.CreateVehicle(ctx, "V2", "23456-B-1", "Peugeot", "208", 5000, ""))
 	reserve(t, ctx, "C2", "2026-12-20", "2026-12-22")
 	reserve(t, ctx, "C1", "2026-12-10", "2026-12-15")
 	assertNoError(t, sc.CreateContract(ctx, "C3", "V2", "CL", "2026-12-10", "2026-12-15", 90, 300))
@@ -648,7 +648,7 @@ func TestGetContractsByVehicle_Vide(t *testing.T) {
 func TestGetContractsByVehicle_FiltreParVehicule(t *testing.T) {
 	ctx, sc := setupContracts(t)
 	// V10 vérifie qu'un identifiant préfixe (V1) ne capture pas les contrats d'un autre véhicule.
-	assertNoError(t, sc.CreateVehicle(ctx, "V10", "IJ-789-KL", "Citroën", "C3", 3000, ""))
+	assertNoError(t, sc.CreateVehicle(ctx, "V10", "34567-D-6", "Citroën", "C3", 3000, ""))
 	reserve(t, ctx, "C1", "2026-12-10", "2026-12-15")
 	reserve(t, ctx, "C2", "2026-12-20", "2026-12-22")
 	assertNoError(t, sc.CancelContract(ctx, "C2"))

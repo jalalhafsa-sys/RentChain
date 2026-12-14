@@ -2,7 +2,7 @@
 
 import { api } from '../api.js';
 import { h, card, table, cellMain, contractBadge, reviewBadge, kpi, button, empty } from '../components.js';
-import { fmtPeriod, fmtEur, fmtKm, fmtDateTime, daysBetween } from '../dom.js';
+import { fmtPeriod, fmtMad, fmtKm, fmtDateTime, daysBetween } from '../dom.js';
 import { loadClients, clientName, vehicleLabel, awaitingReview } from '../data.js';
 import * as actions from '../actions.js';
 
@@ -60,7 +60,7 @@ export async function render(ctx) {
         { label: 'Contrat', render: (c) => h('span', { class: 'cell-main nowrap' }, c.id) },
         { label: 'Véhicule', render: (c) => cellMain(vehicleLabel(vehicles, c.vehicleId), vehicleOf(c) ? vehicleOf(c).immatriculation : '') },
         { label: 'Période', render: (c) => cellMain(fmtPeriod(c.dateDebut, c.dateFin), `${daysBetween(c.dateDebut, c.dateFin)} jour(s)`) },
-        { label: 'Prix', align: 'right', render: (c) => cellMain(h('span', { class: 'num nowrap' }, fmtEur(c.prix)), `Caution ${fmtEur(c.caution)}`) },
+        { label: 'Prix', align: 'right', render: (c) => cellMain(h('span', { class: 'num nowrap' }, fmtMad(c.prix)), `Caution ${fmtMad(c.caution)}`) },
         { label: 'Statut', render: (c) => contractBadge(c.statut) },
         { label: 'Avis', render: (c) => reviewBadge(c) },
         {

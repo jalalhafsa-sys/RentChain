@@ -72,11 +72,14 @@ export function fmtPeriod(start, end) {
 // ---------- Nombres ----------
 
 const intFmt = new Intl.NumberFormat('fr-FR');
-const eurFmt = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+const madFmt = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'MAD' });
+const madFmtRound = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 });
 
 export const fmtKm = (n) => `${intFmt.format(n)} km`;
 export const fmtInt = (n) => intFmt.format(n);
-export const fmtEur = (n) => eurFmt.format(n);
+/** Montant en dirhams marocains (MAD). */
+export const fmtMad = (n) => madFmt.format(n);
+export const fmtMadRound = (n) => madFmtRound.format(n);
 
 export function shortTx(txId) {
   return txId ? `${txId.slice(0, 10)}…` : '';

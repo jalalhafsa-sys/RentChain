@@ -54,9 +54,9 @@ Contrat :   RESERVE ──StartRental──► EN_COURS ──ReturnVehicle─�
 ```json
 {
   "id": "V1",
-  "immatriculation": "AB-123-CD",
-  "marque": "Renault",
-  "modele": "Clio",
+  "immatriculation": "12345-A-6",
+  "marque": "Dacia",
+  "modele": "Logan",
   "kilometrage": 12000,
   "etat": "DISPONIBLE",
   "descriptionEtat": "Bon état",
@@ -72,11 +72,11 @@ Contrat :   RESERVE ──StartRental──► EN_COURS ──ReturnVehicle─�
 {
   "id": "C1",
   "vehicleId": "V1",
-  "clientId": "CLIENT-1",
+  "clientId": "CLI-1001",
   "dateDebut": "2026-12-10",
   "dateFin": "2026-12-15",
-  "prix": 150.5,
-  "caution": 500,
+  "prix": 1500.5,
+  "caution": 5000,
   "statut": "RESERVE",
   "kilometrageDepart": 0,
   "etatDepart": "",
@@ -160,7 +160,7 @@ Enregistre un véhicule à l'état `DISPONIBLE`.
 | `descriptionEtat` | string | facultatif |
 
 ```bash
-invoke '{"function":"CreateVehicle","Args":["V1","AB-123-CD","Renault","Clio","12000","Bon état"]}'
+invoke '{"function":"CreateVehicle","Args":["V1","12345-A-6","Dacia","Logan","12000","Bon état"]}'
 ```
 
 ### UpdateVehicleCondition — Agence
@@ -209,13 +209,13 @@ Crée une réservation au statut `RESERVE`. L'état du véhicule ne change pas.
 | `clientId` | string | obligatoire |
 | `dateDebut` | string | `AAAA-MM-JJ`, pas avant la date de la transaction |
 | `dateFin` | string | `AAAA-MM-JJ`, ≥ `dateDebut` |
-| `prix` | float | > 0 |
-| `caution` | float | ≥ 0 |
+| `prix` | float | > 0, en dirhams (MAD) |
+| `caution` | float | ≥ 0, en dirhams (MAD) |
 
 La transaction est refusée si la période chevauche un contrat `RESERVE` ou `EN_COURS` du même véhicule. Les bornes sont incluses : une location qui finit le 15 bloque une réservation qui commence le 15.
 
 ```bash
-invoke '{"function":"CreateContract","Args":["C1","V1","CLIENT-1","2026-12-10","2026-12-15","150.5","500"]}'
+invoke '{"function":"CreateContract","Args":["C1","V1","CLI-1001","2026-12-10","2026-12-15","1500.5","5000"]}'
 ```
 
 ### StartRental — Agence
@@ -342,8 +342,8 @@ query '{"function":"GetContractHistory","Args":["C1"]}'
 
 ```bash
 agence
-invoke '{"function":"CreateVehicle","Args":["V1","AB-123-CD","Renault","Clio","12000","Bon état"]}'
-invoke '{"function":"CreateContract","Args":["C1","V1","CLIENT-1","<aujourd hui>","<dans 5 jours>","150","500"]}'
+invoke '{"function":"CreateVehicle","Args":["V1","12345-A-6","Dacia","Logan","12000","Bon état"]}'
+invoke '{"function":"CreateContract","Args":["C1","V1","CLI-1001","<aujourd hui>","<dans 5 jours>","1500","5000"]}'
 invoke '{"function":"StartRental","Args":["C1","12010","Propre"]}'
 invoke '{"function":"ReturnVehicle","Args":["C1","12480","Propre",""]}'
 client

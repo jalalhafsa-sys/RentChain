@@ -6,7 +6,7 @@ import {
   h, field, row, openDialog, confirmDialog, toast, details, table, cellMain,
   contractBadge, reviewBadge, vehicleBadge,
 } from './components.js';
-import { today, addDays, daysBetween, fmtDate, fmtDateTime, fmtPeriod, fmtKm, fmtEur, shortTx } from './dom.js';
+import { today, addDays, daysBetween, fmtDate, fmtDateTime, fmtPeriod, fmtKm, fmtMad, shortTx } from './dom.js';
 import { clientName, nextContractId, nextVehicleId } from './data.js';
 
 const done = (message) => toast(message, { title: 'Transaction enregistrée' });
@@ -21,7 +21,7 @@ export function createVehicle(vehicles) {
     body: [
       row(
         field({ label: 'Identifiant', name: 'id', value: nextVehicleId(vehicles), required: true }),
-        field({ label: 'Immatriculation', name: 'immatriculation', required: true, placeholder: 'AB-123-CD' }),
+        field({ label: 'Immatriculation', name: 'immatriculation', required: true, placeholder: '12345-A-6', hint: 'Format marocain : numéro, lettre, code de région' }),
       ),
       row(
         field({ label: 'Marque', name: 'marque', required: true }),
@@ -83,8 +83,8 @@ export function createContract({ vehicles, contracts, clients, vehicleId }) {
       field({ label: 'Date de fin', name: 'dateFin', type: 'date', min: start, value: addDays(start, 2), required: true }),
     ),
     row(
-      field({ label: 'Prix total (EUR)', name: 'prix', type: 'number', min: 0.01, step: 0.01, required: true }),
-      field({ label: 'Caution (EUR)', name: 'caution', type: 'number', min: 0, step: 0.01, value: '500', required: true }),
+      field({ label: 'Prix total (MAD)', name: 'prix', type: 'number', min: 0.01, step: 0.01, required: true }),
+      field({ label: 'Caution (MAD)', name: 'caution', type: 'number', min: 0, step: 0.01, value: '5000', required: true }),
     ),
     summary,
   ];
@@ -236,8 +236,8 @@ export async function contractDetails(contract, { clients, vehicles }) {
       ['Client', `${clientName(clients, contract.clientId)} (${contract.clientId})`],
       ['Véhicule', vehicle ? `${vehicle.marque} ${vehicle.modele} · ${vehicle.immatriculation}` : contract.vehicleId],
       ['Période', `${fmtPeriod(contract.dateDebut, contract.dateFin)} (${daysBetween(contract.dateDebut, contract.dateFin)} jour(s))`],
-      ['Prix', fmtEur(contract.prix)],
-      ['Caution', fmtEur(contract.caution)],
+      ['Prix', fmtMad(contract.prix)],
+      ['Caution', fmtMad(contract.caution)],
       contract.dateDepart && ['Départ', `${fmtDateTime(contract.dateDepart)} · ${fmtKm(contract.kilometrageDepart)} · ${contract.etatDepart}`],
       contract.dateRetour && ['Retour', `${fmtDateTime(contract.dateRetour)} · ${fmtKm(contract.kilometrageRetour)} · ${contract.etatRetour}`],
       contract.dateRetour && ['Distance parcourue', fmtKm(contract.kilometrageRetour - contract.kilometrageDepart)],

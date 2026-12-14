@@ -30,7 +30,7 @@ func assertNoError(t *testing.T, err error) {
 func createSample(t *testing.T, ctx *mockContext) {
 	t.Helper()
 	sc := &SmartContract{}
-	assertNoError(t, sc.CreateVehicle(ctx.asMSP(AgencyMSP), "V1", "AB-123-CD", "Renault", "Clio", 12000, "Bon état"))
+	assertNoError(t, sc.CreateVehicle(ctx.asMSP(AgencyMSP), "V1", "12345-A-6", "Renault", "Clio", 12000, "Bon état"))
 }
 
 // ---------- CreateVehicle ----------
@@ -39,12 +39,12 @@ func TestCreateVehicle_Succes(t *testing.T) {
 	ctx := newContext(AgencyMSP)
 	sc := &SmartContract{}
 
-	assertNoError(t, sc.CreateVehicle(ctx, " V1 ", "AB-123-CD", "Renault", "Clio", 12000, "Bon état"))
+	assertNoError(t, sc.CreateVehicle(ctx, " V1 ", "12345-A-6", "Renault", "Clio", 12000, "Bon état"))
 
 	v, err := sc.ReadVehicle(ctx, "V1")
 	assertNoError(t, err)
 	want := Vehicle{
-		ID: "V1", Immatriculation: "AB-123-CD", Marque: "Renault", Modele: "Clio",
+		ID: "V1", Immatriculation: "12345-A-6", Marque: "Renault", Modele: "Clio",
 		Kilometrage: 12000, Etat: StatusAvailable, DescriptionEtat: "Bon état",
 		DateMiseAJour: "2026-12-09T10:00:00Z",
 	}
@@ -57,7 +57,7 @@ func TestCreateVehicle_RefusePourLeClient(t *testing.T) {
 	ctx := newContext(clientMSP)
 	sc := &SmartContract{}
 
-	err := sc.CreateVehicle(ctx, "V1", "AB-123-CD", "Renault", "Clio", 0, "")
+	err := sc.CreateVehicle(ctx, "V1", "12345-A-6", "Renault", "Clio", 0, "")
 	assertErrorContains(t, err, "accès refusé")
 	if len(ctx.stub.state) != 0 {
 		t.Fatal("aucun véhicule ne doit être enregistré")
@@ -68,7 +68,7 @@ func TestCreateVehicle_IdentiteIllisible(t *testing.T) {
 	ctx := newContext(AgencyMSP)
 	ctx.identity.err = errors.New("certificat invalide")
 
-	err := (&SmartContract{}).CreateVehicle(ctx, "V1", "AB-123-CD", "Renault", "Clio", 0, "")
+	err := (&SmartContract{}).CreateVehicle(ctx, "V1", "12345-A-6", "Renault", "Clio", 0, "")
 	assertErrorContains(t, err, "impossible d'identifier l'organisation")
 }
 
@@ -76,7 +76,7 @@ func TestCreateVehicle_IdDejaExistant(t *testing.T) {
 	ctx := newContext(AgencyMSP)
 	createSample(t, ctx)
 
-	err := (&SmartContract{}).CreateVehicle(ctx, "V1", "ZZ-999-ZZ", "Peugeot", "208", 0, "")
+	err := (&SmartContract{}).CreateVehicle(ctx, "V1", "99999-W-1", "Peugeot", "208", 0, "")
 	assertErrorContains(t, err, "le véhicule V1 existe déjà")
 
 	v, _ := (&SmartContract{}).ReadVehicle(ctx, "V1")
@@ -91,11 +91,11 @@ func TestCreateVehicle_ChampsInvalides(t *testing.T) {
 		km                              int
 		want                            string
 	}{
-		{"id vide", "  ", "AB-123-CD", "Renault", "Clio", 0, "« id » est obligatoire"},
+		{"id vide", "  ", "12345-A-6", "Renault", "Clio", 0, "« id » est obligatoire"},
 		{"immatriculation vide", "V1", "", "Renault", "Clio", 0, "« immatriculation » est obligatoire"},
-		{"marque vide", "V1", "AB-123-CD", "", "Clio", 0, "« marque » est obligatoire"},
-		{"modèle vide", "V1", "AB-123-CD", "Renault", "", 0, "« modèle » est obligatoire"},
-		{"kilométrage négatif", "V1", "AB-123-CD", "Renault", "Clio", -5, "ne peut pas être négatif"},
+		{"marque vide", "V1", "12345-A-6", "", "Clio", 0, "« marque » est obligatoire"},
+		{"modèle vide", "V1", "12345-A-6", "Renault", "", 0, "« modèle » est obligatoire"},
+		{"kilométrage négatif", "V1", "12345-A-6", "Renault", "Clio", -5, "ne peut pas être négatif"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -110,7 +110,7 @@ func TestCreateVehicle_ErreurEcriture(t *testing.T) {
 	ctx := newContext(AgencyMSP)
 	ctx.stub.putStateErr = errors.New("disque plein")
 
-	err := (&SmartContract{}).CreateVehicle(ctx, "V1", "AB-123-CD", "Renault", "Clio", 0, "")
+	err := (&SmartContract{}).CreateVehicle(ctx, "V1", "12345-A-6", "Renault", "Clio", 0, "")
 	assertErrorContains(t, err, "impossible d'enregistrer le véhicule V1")
 }
 
@@ -171,8 +171,8 @@ func TestGetAllVehicles_Vide(t *testing.T) {
 func TestGetAllVehicles_Plusieurs(t *testing.T) {
 	ctx := newContext(AgencyMSP)
 	sc := &SmartContract{}
-	assertNoError(t, sc.CreateVehicle(ctx, "V2", "BB-222-BB", "Peugeot", "208", 0, ""))
-	assertNoError(t, sc.CreateVehicle(ctx, "V1", "AA-111-AA", "Renault", "Clio", 0, ""))
+	assertNoError(t, sc.CreateVehicle(ctx, "V2", "22222-B-6", "Peugeot", "208", 0, ""))
+	assertNoError(t, sc.CreateVehicle(ctx, "V1", "11111-A-6", "Renault", "Clio", 0, ""))
 	// Une donnée d'un autre type ne doit pas apparaître dans la liste.
 	ctx.stub.state["\x00contract\x00C1\x00"] = []byte(`{"id":"C1"}`)
 
@@ -207,7 +207,7 @@ func TestUpdateVehicleCondition_Succes(t *testing.T) {
 		v.Kilometrage != 12500 || v.DateMiseAJour != "2026-12-10T08:30:00Z" {
 		t.Fatalf("mise à jour incorrecte : %+v", *v)
 	}
-	if v.Immatriculation != "AB-123-CD" || v.Marque != "Renault" {
+	if v.Immatriculation != "12345-A-6" || v.Marque != "Renault" {
 		t.Fatalf("les autres champs ne doivent pas changer : %+v", *v)
 	}
 }

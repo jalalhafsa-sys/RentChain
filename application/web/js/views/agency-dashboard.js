@@ -2,7 +2,7 @@
 
 import { api } from '../api.js';
 import { h, card, kpi, table, cellMain, contractBadge, empty, button, VEHICLE_STATUS, CONTRACT_STATUS } from '../components.js';
-import { fmtDate, fmtPeriod, fmtDateTime, fmtInt, today } from '../dom.js';
+import { fmtDate, fmtPeriod, fmtDateTime, fmtInt, fmtMadRound, today } from '../dom.js';
 import { loadClients, clientName, vehicleLabel, byRecent, canStart, isOverdue, awaitingReview } from '../data.js';
 import * as actions from '../actions.js';
 
@@ -55,7 +55,7 @@ export async function render(ctx) {
   const maxStatus = Math.max(1, ...Object.keys(CONTRACT_STATUS).map((s) => count(contracts, 'statut', s)));
   const contractsCard = card({
     title: 'Contrats par statut',
-    desc: `${contracts.length} contrats · ${new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(revenue)} de chiffre d'affaires engagé`,
+    desc: `${contracts.length} contrats · ${fmtMadRound(revenue)} de chiffre d'affaires engagé`,
     body: h('div', { class: 'bars' }, Object.entries(CONTRACT_STATUS).map(([s, meta]) => {
       const n = count(contracts, 'statut', s);
       return h('div', { class: 'bar-row' },

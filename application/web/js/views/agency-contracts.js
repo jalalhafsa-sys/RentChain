@@ -2,7 +2,7 @@
 
 import { api } from '../api.js';
 import { h, card, table, cellMain, contractBadge, reviewBadge, segmented, searchBox, button, clear } from '../components.js';
-import { fmtPeriod, fmtEur, daysBetween } from '../dom.js';
+import { fmtPeriod, fmtMad, daysBetween } from '../dom.js';
 import { loadClients, clientName, vehicleLabel, canStart, byRecent } from '../data.js';
 import * as actions from '../actions.js';
 
@@ -64,7 +64,7 @@ export async function render(ctx) {
         { label: 'Client', render: (c) => cellMain(clientName(clients, c.clientId), c.clientId) },
         { label: 'Véhicule', render: (c) => cellMain(vehicleLabel(vehicles, c.vehicleId), c.vehicleId) },
         { label: 'Période', render: (c) => cellMain(fmtPeriod(c.dateDebut, c.dateFin), `${daysBetween(c.dateDebut, c.dateFin)} jour(s)`) },
-        { label: 'Prix', align: 'right', render: (c) => cellMain(h('span', { class: 'num nowrap' }, fmtEur(c.prix)), `Caution ${fmtEur(c.caution)}`) },
+        { label: 'Prix', align: 'right', render: (c) => cellMain(h('span', { class: 'num nowrap' }, fmtMad(c.prix)), `Caution ${fmtMad(c.caution)}`) },
         { label: 'Statut', render: (c) => contractBadge(c.statut) },
         { label: 'Avis client', render: (c) => reviewBadge(c) },
         { label: h('span', { class: 'visually-hidden' }, 'Actions'), align: 'right', render: rowActions },
