@@ -5,6 +5,11 @@ import { today } from './dom.js';
 
 let clientsCache = null;
 
+/** À appeler à la connexion et à la déconnexion (les données dépendent du compte). */
+export function resetCache() {
+  clientsCache = null;
+}
+
 export async function loadClients() {
   if (!clientsCache) clientsCache = await api.clients();
   return clientsCache;

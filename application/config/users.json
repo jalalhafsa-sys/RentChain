@@ -1,0 +1,20 @@
+{
+  "_commentaire": "Comptes de l'application. Mots de passe hachés avec bcrypt (jamais en clair). Régénérer un hash : node scripts/hash-password.js <mot de passe>",
+  "users": [
+    {
+      "username": "rentagency.agence",
+      "passwordHash": "$2a$12$Sw5R3ids9nB2IqvnR2njmuphRJU4id4Ihyg7tztvlFqsW/0PuDPXK",
+      "role": "agence",
+      "nom": "Rent Agency",
+      "ville": "Casablanca"
+    },
+    {
+      "username": "hafsa.jalal",
+      "passwordHash": "$2a$12$PGLz6eP/TDsD5YIZ4iBE6ONJYi80dHRHjbXBynDtrMU15O5Wv/76y",
+      "role": "client",
+      "clientId": "CLI-1001",
+      "nom": "Hafsa Jalal",
+      "ville": "Casablanca"
+    }
+  ]
+}

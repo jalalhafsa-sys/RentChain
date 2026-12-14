@@ -1,18 +1,21 @@
-// Client de l'API RentChain. Le rôle (agence | client) est transmis dans
-// l'en-tête X-Role et détermine l'identité Fabric utilisée côté serveur.
+// Client de l'API RentChain. L'authentification repose sur le cookie de session
+// (httpOnly) posé par /api/auth/login : le rôle et l'identité Fabric sont
+// déterminés côté serveur, jamais par le navigateur.
 
-let currentRole = null;
+let onUnauthorized = () => {};
 
-export function setRole(role) {
-  currentRole = role;
+/** Appelé quand le serveur répond 401 (session absente ou expirée). */
+export function setUnauthorizedHandler(fn) {
+  onUnauthorized = fn;
 }
 
-async function request(method, path, body) {
+async function request(method, path, body, { silent401 = false } = {}) {
   let res;
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-Role': currentRole || '' },
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -20,13 +23,22 @@ async function request(method, path, body) {
   }
   let data = null;
   try { data = await res.json(); } catch { /* corps vide */ }
-  if (!res.ok) throw new Error((data && data.error) || `Erreur ${res.status}`);
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `Erreur ${res.status}`);
+    err.status = res.status;
+    if (res.status === 401 && !silent401) onUnauthorized(err);
+    throw err;
+  }
   return data;
 }
 
 const enc = encodeURIComponent;
 
 export const api = {
+  login: (username, password) => request('POST', '/auth/login', { username, password }, { silent401: true }),
+  logout: () => request('POST', '/auth/logout', undefined, { silent401: true }),
+  me: () => request('GET', '/auth/me', undefined, { silent401: true }),
+
   health: () => request('GET', '/health'),
   clients: () => request('GET', '/clients'),
 

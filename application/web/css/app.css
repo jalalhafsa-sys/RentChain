@@ -1,4 +1,4 @@
-/* RentChain Auto — feuille de style unique */
+/* RentChain · Rent Agency — feuille de style unique */
 
 :root {
   /* Palette */
@@ -109,13 +109,13 @@ svg.lucide { width: 16px; height: 16px; stroke-width: 1.75; flex: none; }
 .profile-label { color: var(--on-dark-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; }
 .profile-name { margin-top: 2px; font-weight: 500; color: #fff; }
 .profile-id { color: var(--on-dark-muted); }
-.switch-profile {
+.logout {
   margin-top: 12px; display: inline-flex; align-items: center; gap: 8px;
   padding: 6px 10px; width: 100%; justify-content: center;
   background: transparent; color: var(--on-dark);
   border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-sm); cursor: pointer;
 }
-.switch-profile:hover { background: var(--navy-hover); }
+.logout:hover { background: var(--navy-hover); }
 
 .net-status { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--on-dark-muted); }
 .net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--on-dark-muted); flex: none; }
@@ -362,20 +362,22 @@ dialog.dialog::backdrop { background: rgba(13, 34, 64, 0.38); }
 .home-main h2 { font-size: 20px; font-weight: 600; }
 .home-main .lead { margin-top: 4px; color: var(--text-muted); }
 
-.choices { margin-top: 24px; display: flex; flex-direction: column; gap: 12px; }
-.choice {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start;
-  width: 100%; padding: 16px 18px; text-align: left; cursor: pointer;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+.login { max-width: 400px; }
+.login-icon { width: 44px; height: 44px; margin-bottom: 16px; border-radius: var(--radius); display: grid; place-items: center; background: var(--blue-light); color: var(--blue-deep); }
+.login-icon svg.lucide { width: 22px; height: 22px; }
+.login-form { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+.input-icon { position: relative; }
+.input-icon > svg.lucide { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-subtle); pointer-events: none; }
+.input-icon .input { height: 40px; padding-left: 34px; }
+.input-icon .input[name="password"] { padding-right: 40px; }
+.input-action {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer;
 }
-.choice:hover { border-color: #a9b9d1; background: var(--blue-lighter); }
-.choice[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: var(--blue-lighter); }
-.choice-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--blue-light); color: var(--blue-deep); }
-.choice-icon svg.lucide { width: 20px; height: 20px; }
-.choice-title { font-weight: 600; font-size: 15px; }
-.choice-desc { margin-top: 2px; color: var(--text-muted); font-size: 13.5px; }
-.home-client { margin-top: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
-.home-client .field { flex: 1; min-width: 240px; }
+.input-action:hover { background: var(--blue-lighter); color: var(--blue-deep); }
+.input-action svg.lucide { width: 16px; height: 16px; }
+.btn-block { width: 100%; height: 40px; justify-content: center; }
 .home-note { margin-top: 20px; font-size: 12.5px; color: var(--text-subtle); }
 
 .loading { padding: 40px 0; text-align: center; color: var(--text-muted); }
@@ -395,7 +397,7 @@ dialog.dialog::backdrop { background: rgba(13, 34, 64, 0.38); }
   .nav a { white-space: nowrap; }
   .nav a[aria-current="page"] { box-shadow: inset 0 -2px 0 #6f9ee8; }
   .sidebar-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; }
-  .switch-profile { width: auto; margin-top: 0; }
+  .logout { width: auto; margin-top: 0; }
   .net-status { margin-top: 0; }
   .page-header { padding: 18px 16px 16px; }
   .content { padding: 16px 16px 40px; }

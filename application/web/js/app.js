@@ -1,10 +1,12 @@
-// RentChain Auto : routage, coque applicative et session de démo.
+// RentChain · Rent Agency : routage, coque applicative et session.
+// La session est tenue par le serveur (cookie httpOnly) ; le navigateur ne fait
+// que lire le compte connecté via /api/auth/me.
 
-import { api, setRole } from './api.js';
+import { api, setUnauthorizedHandler } from './api.js';
 import { h, clear, icon, renderIcons } from './dom.js';
 import { errorBlock } from './components.js';
-import { loadClients, clientName } from './data.js';
-import * as home from './views/home.js';
+import { resetCache } from './data.js';
+import * as login from './views/login.js';
 import * as dashboard from './views/agency-dashboard.js';
 import * as vehiclesView from './views/agency-vehicles.js';
 import * as contractsView from './views/agency-contracts.js';
@@ -26,23 +28,27 @@ const NAV = {
   ],
 };
 
-// ---------- Session (profil choisi à l'accueil) ----------
+// ---------- Session ----------
 
-const SESSION_KEY = 'rentchain.session';
+let currentUser = null; // { username, role, nom, ville, clientId, mspId }
+let loginMessage = null;
 
-function readSession() {
-  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)) || null; } catch { return null; }
+async function logout() {
+  try { await api.logout(); } catch { /* session déjà fermée côté serveur */ }
+  endSession(null);
 }
 
-function writeSession(session) {
-  try {
-    if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else sessionStorage.removeItem(SESSION_KEY);
-  } catch { /* stockage indisponible : session en mémoire uniquement */ }
-  memorySession = session;
+function endSession(message) {
+  currentUser = null;
+  loginMessage = message;
+  shell = null;
+  resetCache();
+  navigate('/connexion');
 }
 
-let memorySession = readSession();
+setUnauthorizedHandler(() => {
+  if (currentUser) endSession('Votre session a expiré. Reconnectez-vous.');
+});
 
 // ---------- Coque ----------
 
@@ -56,15 +62,17 @@ function navigate(hash) {
   else location.hash = hash;
 }
 
-async function buildShell(session) {
-  const clients = session.role === 'client' ? await loadClients().catch(() => []) : [];
+function buildShell(session) {
   const nav = h('nav', { class: 'nav', 'aria-label': 'Navigation principale' },
     NAV[session.role].map((item) => h('a', { href: `#${item.path}`, 'data-path': item.path }, icon(item.icon), item.label)));
 
   const netStatus = h('p', { class: 'net-status', 'data-state': 'unknown' }, h('span', { class: 'net-dot' }), h('span', null, 'Réseau Fabric : vérification…'));
-  const profile = session.role === 'agence'
-    ? [h('p', { class: 'profile-label' }, 'Connecté en tant que'), h('p', { class: 'profile-name' }, 'Agence RentChain Auto'), h('p', { class: 'profile-id' }, 'Org1MSP')]
-    : [h('p', { class: 'profile-label' }, 'Connecté en tant que'), h('p', { class: 'profile-name' }, clientName(clients, session.clientId)), h('p', { class: 'profile-id' }, `${session.clientId} · Org2MSP`)];
+  const profile = [
+    h('p', { class: 'profile-label' }, 'Connecté en tant que'),
+    h('p', { class: 'profile-name' }, session.nom),
+    h('p', { class: 'profile-id' }, session.username),
+    h('p', { class: 'profile-id' }, session.role === 'client' ? `${session.clientId} · ${session.mspId}` : session.mspId),
+  ];
 
   const header = h('header', { class: 'page-header' });
   const content = h('main', { class: 'content', id: 'contenu', tabindex: '-1' });
@@ -72,18 +80,18 @@ async function buildShell(session) {
   clear(app).append(h('div', { class: 'shell' },
     h('aside', { class: 'sidebar' },
       h('div', { class: 'brand' },
-        h('p', { class: 'brand-name' }, 'RentChain Auto'),
+        h('p', { class: 'brand-name' }, 'Rent Agency'),
         h('p', { class: 'brand-space' }, session.role === 'agence' ? 'Espace agence' : 'Espace client')),
       nav,
       h('div', { class: 'sidebar-foot' },
         h('div', null, profile),
-        h('button', { type: 'button', class: 'switch-profile', onClick: () => { writeSession(null); navigate('/'); } }, icon('log-out'), 'Changer de profil'),
+        h('button', { type: 'button', class: 'logout', onClick: logout }, icon('log-out'), 'Déconnexion'),
         netStatus)),
     h('div', { class: 'main' }, header, content)));
 
   renderIcons();
   startHealth(netStatus);
-  return { role: session.role, clientId: session.clientId, nav, header, content };
+  return { username: session.username, nav, header, content };
 }
 
 function startHealth(el) {
@@ -103,10 +111,9 @@ function startHealth(el) {
 }
 
 function setPage(header, { title, subtitle, actions = [] }) {
-  document.title = `${title} · RentChain Auto`;
-  clear(header).append(
-    h('div', null, h('h1', { class: 'page-title' }, title), subtitle && h('p', { class: 'page-subtitle' }, subtitle)),
-    actions.length ? h('div', { class: 'page-actions' }, actions) : null);
+  document.title = `${title} · Rent Agency`;
+  clear(header).append(h('div', null, h('h1', { class: 'page-title' }, title), subtitle && h('p', { class: 'page-subtitle' }, subtitle)));
+  if (actions.length) header.append(h('div', { class: 'page-actions' }, actions));
   renderIcons();
 }
 
@@ -121,30 +128,32 @@ function parseHash() {
 async function route() {
   const token = ++renderToken;
   const { path, params } = parseHash();
-  const session = memorySession;
+  const session = currentUser;
+  const home = session && (session.role === 'agence' ? '/agence' : '/client');
 
-  if (path === '/' || !session) {
+  if (!session) {
     shell = null;
     clearInterval(healthTimer);
-    document.title = 'RentChain Auto';
-    if (path !== '/') { location.hash = '/'; return; }
-    await home.render(app, {
-      onChoose: (s) => {
-        writeSession(s);
-        setRole(s.role);
-        navigate(s.role === 'agence' ? '/agence' : '/client');
+    document.title = 'Connexion · Rent Agency';
+    if (path !== '/connexion') { navigate('/connexion'); return; }
+    const message = loginMessage;
+    loginMessage = null;
+    login.render(app, {
+      message,
+      onLogin: (user) => {
+        currentUser = user;
+        resetCache();
+        navigate(user.role === 'agence' ? '/agence' : '/client');
       },
     });
     return;
   }
 
-  setRole(session.role);
   const item = NAV[session.role].find((n) => n.path === path);
-  if (!item) { navigate(session.role === 'agence' ? '/agence' : '/client'); return; }
+  if (!item) { navigate(home); return; }
 
-  if (!shell || shell.role !== session.role || shell.clientId !== session.clientId) {
-    shell = await buildShell(session);
-    if (token !== renderToken) return;
+  if (!shell || shell.username !== session.username) {
+    shell = buildShell(session);
   }
 
   for (const a of shell.nav.querySelectorAll('a')) {
@@ -178,6 +187,16 @@ async function route() {
   renderIcons();
 }
 
-window.addEventListener('hashchange', route);
-if (memorySession) setRole(memorySession.role);
-route();
+// Démarrage : reprise de la session serveur si le cookie est encore valide.
+async function start() {
+  try {
+    currentUser = await api.me();
+  } catch (err) {
+    currentUser = null;
+    if (err.status !== 401) loginMessage = err.message;
+  }
+  window.addEventListener('hashchange', route);
+  route();
+}
+
+start();
