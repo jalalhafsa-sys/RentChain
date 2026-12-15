@@ -160,7 +160,3 @@ cd chaincode/rentchain && go test ./... -cover
 
 Si les scripts ne sont pas exécutables : `chmod +x start-demo.sh network/*.sh`.
 
-## Organisation du travail
-
-- **Partie 1, Blockchain** (Hafsa JALAL) : réseau Fabric, canal `rentchain`, chaincode Go.
-- **Partie 2, Application** : API Node.js et interface web, dans `application/`.
